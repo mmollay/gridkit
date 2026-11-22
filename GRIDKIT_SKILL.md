@@ -1,6 +1,6 @@
 # GridKit – Agent Skill
 
-> **Version:** 1.132.0 | **License:** MIT | **Repository:** https://github.com/mmollay/gridkit
+> **Version:** 1.133.0 | **License:** MIT | **Repository:** https://github.com/mmollay/gridkit
 > **Demo:** https://gridkit.at
 
 ## Purpose
@@ -4409,6 +4409,8 @@ GK.table.refreshAll();          // every table on the page
 // or translated, and it blocks the page.
 GK.confirm('Delete this invoice?', { title: 'Delete', confirmText: 'Delete', danger: true })
   .then(function (yes) { if (yes) removeInvoice(); });
+// {info: true} (1.133.0): a notice with one button — an explanation, nothing to decide.
+GK.confirm('This image is still used on "Home".', { info: true, title: 'Cannot remove', confirmText: 'Got it' });
 
 // Side sheet (since 1.91.0) — markup on the page, see "Side sheet".
 // The first argument is an id, "#id" or the element. Returns the sheet or null.
@@ -5383,7 +5385,7 @@ a group a reader cannot name is a list of unlabelled radios.
 | `note` | a line under the title on the tile ("Waiting for approval"), also in the description |
 | `badge` | a short word on the picture ("AI") — `meta` says it in full for a reader |
 | `checked` / `disabled` | the state |
-| `actions` | `[['name' => 'remove', 'label' => 'Remove', 'icon' => 'delete']]` — buttons in the caption row |
+| `actions` | `[['name' => 'remove', 'label' => 'Remove', 'icon' => 'delete']]` — buttons in the caption row; `'locked' => 'why'` (1.133.0) locks one and says why |
 | `data` | `['x' => 'y']` — `data-x="y"` on the tile, for your own bookkeeping |
 
 Options: `name` (required — the radios' group), `id` (prefix of every id), `label`
@@ -5419,6 +5421,20 @@ GK.picker.remove(picker, 'd.webp');             // takes the tile out; the focus
 GK.picker.refresh(picker);                      // after you changed which radio is checked in script
 GK.picker.init(root);                           // for a picker added to the page after load
 GK.picker.tileHtml(item, { name, id, index });  // the same markup PHP writes
+GK.picker.lock(tile, 'remove', 'Used on "Home"'); // lock an action and say why; null unlocks (1.133.0)
+```
+
+**An action that is not available right now says why** (1.133.0). Give it
+`'locked' => 'Cannot be removed: used on the page "Home"'` (or call
+`GK.picker.lock()` when it changes). The button gets `aria-disabled="true"` —
+not `disabled`: it stays in the tab order and a click or Enter still reaches you,
+so the person who tries gets an answer instead of silence. The reason is a
+visible line in the tile with a lock icon (`.gk-picker-lock`), the button's
+description and its tooltip. The event carries it as `e.detail.locked` (`""` for
+a free action); answer with a notice of one button:
+
+```js
+if (e.detail.locked) return GK.confirm(e.detail.locked, { info: true, title: 'Cannot remove', confirmText: 'Got it' });
 ```
 
 What the keyboard and a reader get, without being asked: native radios (Tab

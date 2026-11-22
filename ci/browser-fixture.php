@@ -213,6 +213,7 @@ if (isset($argv[1]) && $argv[1] === '--picker') {
             if ($i === 5) { $t['thumb'] = $svg(180, 320, $i); $t['full'] = $svg(900, 1600, $i); }
             if ($i === 6) { unset($t['thumb'], $t['full']); $t['note'] = 'No preview'; }
             if ($i === 7) { $t['disabled'] = true; $t['note'] = 'Not released yet'; }
+            if ($i === 9 && $n === 30) { $t['actions'] = [['name' => 'remove', 'label' => 'Remove', 'locked' => 'Locked: still used on the page "Home"']]; }   // 1.133.0
             $out[] = $t;
         }
         return $out;

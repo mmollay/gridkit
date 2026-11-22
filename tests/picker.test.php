@@ -384,6 +384,35 @@ return [
     T::contains($js, 'opener = galleryItem;', 'the plain gallery still remembers its tile');
 },
 
+'a locked action (1.133.0): aria-disabled, the reason visible in the tile and as the description, escaped' => function (): void {
+    Lang::set('en');
+    $items = pkItems();
+    $items[1]['actions'] = [['name' => 'remove', 'label' => 'Remove', 'locked' => 'Used on "Home" ' . PK_XSS]];
+    $html = ImagePicker::html($items, ['name' => 'cover', 'id' => 'pk']);
+    T::notContains($html, '<script>alert', 'the reason is escaped');
+    [$dom, $x] = pkDom($html);
+    $b = $x->query('//*[@data-gk-picker-action="remove"]')->item(0);
+    T::ok($b instanceof \DOMElement, 'the action is there');
+    T::eq($b->getAttribute('aria-disabled'), 'true', 'it says it is not available');
+    T::ok(!$b->hasAttribute('disabled'), 'but stays a working button (focusable, a click can explain)');
+    T::eq($b->getAttribute('title'), 'Used on "Home" ' . PK_XSS, 'the tooltip is the reason');
+    $d = $dom->getElementById($b->getAttribute('aria-describedby'));
+    T::ok($d instanceof \DOMElement, 'the button points at its reason');
+    T::eq(trim($d->textContent), 'Used on "Home" ' . PK_XSS, 'which is the visible line');
+    T::eq($d->getAttribute('class'), 'gk-picker-lock', 'a line of its own');
+    T::ok($d->getElementsByTagName('svg')->length === 1, 'with a lock, not colour alone');
+    T::ok($x->query('ancestor::*[contains(@class,"gk-picker-item")]', $d)->length === 1, 'inside the tile');
+    $frei = ImagePicker::html(pkItems(), ['name' => 'cover', 'id' => 'pk']);
+    T::notContains($frei, 'aria-disabled', 'a free action has no lock');
+    T::notContains($frei, 'gk-picker-lock', '… and no reason line');
+    $css = pkBlock((string) file_get_contents(__DIR__ . '/../css/gridkit.css'));
+    T::contains($css, '.gk-picker-action[aria-disabled="true"] {', 'the locked look is in the picker block');
+    T::contains($css, '.gk-picker-lock {', 'and the reason line');
+    $js = (string) file_get_contents(__DIR__ . '/../js/gridkit.js');
+    T::contains($js, 'locked: lockLineEl ? lockLineEl.textContent : ""', 'the event tells the application the reason');
+    T::contains($js, 'if (options.info) overlay.querySelector(".gk-confirm-cancel").remove();', 'GK.confirm can be a notice with one button');
+},
+
 'documented: the guide has a section, the component table a row, the demo a page' => function (): void {
     $doc = (string) file_get_contents(__DIR__ . '/../GRIDKIT_SKILL.md');
     T::contains($doc, '### Image picker', 'a section in the guide');

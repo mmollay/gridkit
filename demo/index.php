@@ -644,7 +644,8 @@ echo $demoHeader->title($headerTitle, true)
     });
     six.addEventListener('gk:pickeraction', function (e) {
         var d = e.detail;
-        say('gk:pickeraction → ' + d.action + ' ' + d.value);
+        say('gk:pickeraction → ' + d.action + ' ' + d.value + (d.locked ? ' (locked)' : ''));
+        if (d.locked) { GK.confirm(d.locked, { info: true, title: 'Cannot remove', confirmText: 'Got it' }); return; }
         GK.confirm('Remove this image?', { danger: true, confirmText: 'Remove' }).then(function (ok) {
             if (!ok) { say('  … cancelled, nothing removed'); return; }
             var checked = d.picker.querySelector('.gk-picker-input:checked');

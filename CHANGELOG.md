@@ -7,6 +7,28 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 > left as written. From 1.28.0 onwards the changelog is in English.
 
 ---
+## [1.133.0] - 2026-11-22
+
+An image picker's action that cannot be done right now said nothing: the SSI Panel's customer pressed the bin on an image that is still used on another page, and the answer appeared somewhere below the gallery — "the delete does not work". Now the tile says why before anyone tries, and a try gets an answer.
+
+### Added
+- **Locked picker action** (`ImagePicker`, `GK.picker.tileHtml`): an action with `'locked' => 'reason'` gets `aria-disabled="true"` (not `disabled` — it stays focusable and clickable), `aria-describedby` pointing at a visible line `.gk-picker-lock` under the caption (lock icon + the reason) and the reason as its tooltip. PHP and script write the same markup.
+- `gk:pickeraction` carries `detail.locked`: the reason, or `""` for a free action. The library still decides nothing.
+- `GK.picker.lock(tile, name, reason)`: locks an action or changes its reason; `null`/`""` unlocks and gives back exactly the free tile. Answers `false` when the tile has no such action.
+- `GK.confirm(message, { info: true })`: a notice with one button (no cancel) — for explaining, not asking.
+- CSS: `.gk-picker-action[aria-disabled="true"]` (dimmed, `cursor: help`), `.gk-picker-lock`.
+
+### Demo
+- Gallery, "Image picker — six images": the sixth tile's remove button is locked; a click opens the notice.
+
+### Docs
+- `GRIDKIT_SKILL.md` (image picker: `locked`, `GK.picker.lock`, `detail.locked`; `GK.confirm` `info`), `skill/` (generated).
+
+### Tests
+- `tests/picker.test.php`: a locked action is `aria-disabled`, not `disabled`, its reason the visible, escaped description in the tile with a lock; a free action has none; the CSS and the event field are there.
+- `ci/browser-picker.js` P13: PHP markup, a click and Enter/Space still fire the event with `detail.locked`, script markup equals PHP, `GK.picker.lock` on/changed/off/unknown, the one-button notice.
+
+---
 ## [1.132.0] - 2026-11-19
 
 A switch between two drawings of one list. The SSI Panel draws its ideas as a table and as cards and needs the person to choose; until now every page that wanted this wrote the same twenty lines of script (hide one block, show the other, press the button, remember it). Now it is markup.

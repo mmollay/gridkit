@@ -2850,6 +2850,7 @@
       var title = options.title || _t("confirm_title");
       var confirmText = options.confirmText || _t("confirm_ok");
       var cancelText = options.cancelText || _t("confirm_cancel");
+      // 1.133.0: {info: true} is a notice with one button (an explanation, nothing to decide): no cancel button.
       var confirmClass = options.danger
         ? "gk-btn gk-btn-danger"
         : "gk-btn gk-btn-primary";
@@ -2887,6 +2888,7 @@
       overlay.querySelector(".gk-confirm-ok").onclick = function () {
         close(true);
       };
+      if (options.info) overlay.querySelector(".gk-confirm-cancel").remove();
       overlay.addEventListener("click", function (e) {
         if (e.target === overlay) close(false);
       });
@@ -5707,7 +5709,10 @@
    *   - the viewer: the zoom button opens the library's lightbox on the large
    *     versions, with "select this image" in it (GK.lightbox.show);
    *   - gk:pickeraction: a caption button fires it and does nothing else. The
-   *     application decides — and asks "Really?" if it deletes.
+   *     application decides — and asks "Really?" if it deletes. A locked action
+   *     (1.133.0, 'locked' => reason, or GK.picker.lock()) fires it too, with
+   *     detail.locked = the reason, so the application can explain instead of
+   *     staying silent.
    *
    * GK.picker.add() and .remove() are for a tile that arrives or goes after the
    * first paint (an upload); tileHtml() writes the same markup PHP does.
@@ -5918,21 +5923,76 @@
       h += "</div>" +
         '<div class="gk-picker-caption">' +
         '<label class="gk-picker-title" id="' + n + '-t" for="' + n + '" title="' + e(title) + '">' + e(title) + "</label>";
+      var locks = "";
       (it.actions || []).forEach(function (a) {
         var name = a.name == null ? "" : String(a.name);
         var lab = a.label == null ? name : String(a.label);
+        var locked = a.locked == null ? "" : String(a.locked).trim();
+        var lid = n + "-l-" + name.replace(/[^A-Za-z0-9_-]/g, "");
         h += '<button type="button" class="gk-picker-action" data-gk-picker-action="' + e(name) + '" aria-label="' + e(lab + ": " + title) +
-          '" title="' + e(lab) + '">' + icon(a.icon ? String(a.icon) : "delete") + "</button>";
+          '" title="' + e(locked || lab) + '"' + (locked ? ' aria-disabled="true" aria-describedby="' + lid + '"' : "") + ">" + icon(a.icon ? String(a.icon) : "delete") + "</button>";
+        if (locked) locks += lockLine(lid, name, locked);
       });
-      h += "</div>" +
+      h += "</div>" + locks +
         (note ? '<p class="gk-picker-note" id="' + n + '-n">' + e(note) + "</p>" : "") +
         (meta ? '<span class="gk-sr-only" id="' + n + '-d">' + e(meta) + "</span>" : "") +
         "</div>";
       return h;
     }
 
+    /** The visible reason under the caption (1.133.0): a lock and the words, the description of the locked button. */
+    function lockLine(id, name, reason) {
+      var icon = GK.table && GK.table.iconSvg ? GK.table.iconSvg("lock") : "";
+      return '<p class="gk-picker-lock" id="' + _gkEsc(id) + '" data-gk-picker-lock="' + _gkEsc(name) + '">' + icon + "<span>" + _gkEsc(reason) + "</span></p>";
+    }
+
+    /** The action button of a tile by its name (compared as text, no selector built from it). */
+    function actionOf(tile, name) {
+      return Array.prototype.filter.call(tile.querySelectorAll("[data-gk-picker-action]"), function (b) { return b.getAttribute("data-gk-picker-action") === String(name); })[0] || null;
+    }
+
+    /** The reason line of an action, or null. */
+    function lockOf(tile, name) {
+      return Array.prototype.filter.call(tile.querySelectorAll("[data-gk-picker-lock]"), function (p) { return p.getAttribute("data-gk-picker-lock") === String(name); })[0] || null;
+    }
+
     GK.picker = {
       init: init,
+
+      /**
+       * Lock an action of a tile with a reason, or unlock it (reason empty or null) — 1.133.0. Locked: aria-disabled="true"
+       * (still focusable and clickable: the application explains on the click), the reason as a visible line under the
+       * caption and as the button's description and tooltip. Returns true when the tile has that action.
+       */
+      lock: function (tile, name, reason) {
+        var btn = tile ? actionOf(tile, name) : null;
+        if (!btn) return false;
+        var text = reason == null ? "" : String(reason).trim();
+        var line = lockOf(tile, name);
+        var lab = (btn.getAttribute("aria-label") || "").split(": ")[0];
+        if (!text) {
+          if (line) line.remove();
+          btn.removeAttribute("aria-disabled");
+          btn.removeAttribute("aria-describedby");
+          btn.setAttribute("title", lab);
+          return true;
+        }
+        var input = inputOf(tile);
+        var id = (input ? input.id : "gk-picker") + "-l-" + String(name).replace(/[^A-Za-z0-9_-]/g, "");
+        if (line) {
+          line.querySelector("span").textContent = text;
+        } else {
+          var holder = document.createElement("template");
+          holder.innerHTML = lockLine(id, String(name), text);
+          line = holder.content.firstElementChild;
+          var after = tile.querySelector(".gk-picker-caption");
+          after.parentNode.insertBefore(line, after.nextSibling);
+        }
+        btn.setAttribute("aria-disabled", "true");
+        btn.setAttribute("aria-describedby", line.id);
+        btn.setAttribute("title", text);
+        return true;
+      },
       refresh: refreshNow,
       tileHtml: tileHtml,
 
@@ -5979,9 +6039,11 @@
       if (a) {
         var tile = tileOf(a);
         var input = tile && inputOf(tile);
+        var lockLineEl = tile && a.getAttribute("aria-disabled") === "true" ? lockOf(tile, a.getAttribute("data-gk-picker-action")) : null;
         a.dispatchEvent(new CustomEvent("gk:pickeraction", {
           bubbles: true,
-          detail: { action: a.getAttribute("data-gk-picker-action"), value: input ? input.value : "", item: tile, picker: a.closest("[data-gk-picker]") },
+          detail: { action: a.getAttribute("data-gk-picker-action"), value: input ? input.value : "", item: tile, picker: a.closest("[data-gk-picker]"),
+            locked: lockLineEl ? lockLineEl.textContent : "" },
         }));
         return;
       }

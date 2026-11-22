@@ -33,6 +33,7 @@ $pickerItems = static function (int $n, int $checked = 0, bool $varied = false):
         if ($varied && $i === 3) { $it['actions'] = [['name' => 'remove', 'label' => 'Remove']]; }
         if ($varied && $i === 4) { unset($it['thumb'], $it['full']); $it['title'] = 'From the stock — no preview'; $it['meta'] = 'stock-image.webp'; }
         if ($varied && $i === 5) { $it['disabled'] = true; $it['note'] = 'Not released yet'; }
+        if ($varied && $i === 6) { $it['actions'] = [['name' => 'remove', 'label' => 'Remove', 'locked' => 'Cannot be removed: used on the page "Home"']]; }
         $out[] = $it;
     }
     return $out;
@@ -42,7 +43,8 @@ $pickerItems = static function (int $n, int $checked = 0, bool $varied = false):
     <h3 class="demo-h3" id="picker-six">Image picker <?= since('picker') ?> — six images</h3>
     <p class="demo-intro">Tap a tile to pick it, or Tab into the group and use the arrow keys. The magnifier opens the viewer; <strong>Select this image</strong> in it
         picks the picture you are looking at. The status line, the form value and the event log below follow every change.
-        One tile has a small origin chip ("AI"), one a remove button, one has no preview, one is disabled and says why.</p>
+        One tile has a small origin chip ("AI"), one a remove button, one has no preview, one is disabled and says why.
+        The last one's remove button is locked (since 1.133.0): it says why under the title, and a click explains instead of removing.</p>
 
     <form class="demo-card demo-picker-form" id="demo-picker-form" onsubmit="return false">
         <fieldset class="demo-fieldset">

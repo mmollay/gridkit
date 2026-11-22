@@ -33,6 +33,10 @@ namespace GridKit;
  *   - checked / disabled
  *   - actions    [['name' => 'remove', 'label' => 'Remove', 'icon' => 'delete']] — buttons in the caption row. The
  *                library only fires the event gk:pickeraction; the application decides (and asks "Really?").
+ *                'locked' => 'Why not' (since 1.133.0) marks the action as not available right now and says why:
+ *                the button gets aria-disabled="true" (it stays focusable and clickable, so a click can explain),
+ *                the reason is a visible line under the caption (lock icon + text) and the button's description.
+ *                gk:pickeraction then carries detail.locked = the reason; GK.picker.lock() changes it later.
  *   - data       ['x' => 'y'] — data-x="y" on the tile, for the application's own bookkeeping
  *
  * Options: name (required: the radio group), id (prefix of every id), label (names the group for a reader),
@@ -134,13 +138,21 @@ class ImagePicker
         $h .= '</div>'
             . '<div class="gk-picker-caption">'
             . '<label class="gk-picker-title" id="' . $n . '-t" for="' . $n . '" title="' . self::e($title) . '">' . self::e($title) . '</label>';
+        $locks = '';
         foreach ((array) ($item['actions'] ?? []) as $a) {
             $name = (string) ($a['name'] ?? '');
             $label = (string) ($a['label'] ?? $name);
+            $locked = trim((string) ($a['locked'] ?? ''));
+            $lid = $n . '-l-' . (preg_replace('/[^A-Za-z0-9_-]/', '', $name) ?? '');
             $h .= '<button type="button" class="gk-picker-action" data-gk-picker-action="' . self::e($name) . '" aria-label="' . self::e($label . ': ' . $title)
-                . '" title="' . self::e($label) . '">' . Icon::svg((string) ($a['icon'] ?? 'delete'), 16) . '</button>';
+                . '" title="' . self::e($locked !== '' ? $locked : $label) . '"' . ($locked !== '' ? ' aria-disabled="true" aria-describedby="' . $lid . '"' : '')
+                . '>' . Icon::svg((string) ($a['icon'] ?? 'delete'), 16) . '</button>';
+            if ($locked !== '') {
+                $locks .= '<p class="gk-picker-lock" id="' . $lid . '" data-gk-picker-lock="' . self::e($name) . '">' . Icon::svg('lock', 16) . '<span>' . self::e($locked) . '</span></p>';
+            }
         }
         $h .= '</div>'
+            . $locks
             . ($note !== '' ? '<p class="gk-picker-note" id="' . $n . '-n">' . self::e($note) . '</p>' : '')
             . ($meta !== '' ? '<span class="gk-sr-only" id="' . $n . '-d">' . self::e($meta) . '</span>' : '')
             . '</div>';

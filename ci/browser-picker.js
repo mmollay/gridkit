@@ -302,6 +302,80 @@ const lb = (page) => page.evaluate(() => {
     });
     check("P11 a tile the script builds has the markup PHP writes (compared without ids)", gleich.gleich, gleich);
 
+    // ── P13 a locked action (1.133.0): says why, stays reachable, explains on the click ──
+    const zu = await page.evaluate(() => {
+      const t = document.querySelector('#p30 input[value="img-9.webp"]').closest(".gk-picker-item");
+      const b = t.querySelector("[data-gk-picker-action]");
+      const d = document.getElementById(b.getAttribute("aria-describedby") || "-");
+      return { aria: b.getAttribute("aria-disabled"), disabled: b.disabled, titel: b.title, zeile: d ? d.textContent : null, inKachel: !!d && t.contains(d), sichtbar: !!d && d.offsetParent !== null,
+        schloss: !!d && !!d.querySelector("svg"), tab: b.tabIndex };
+    });
+    check("P13 PHP: a locked action is aria-disabled (not disabled: focusable, clickable), its reason a visible line in the tile with a lock, the button's description and tooltip",
+      zu.aria === "true" && zu.disabled === false && zu.tab === 0 && zu.zeile === 'Locked: still used on the page "Home"' && zu.titel === zu.zeile && zu.inKachel && zu.sichtbar && zu.schloss, zu);
+    const zuEv = await page.evaluate(() => new Promise((resolve) => {
+      const c = document.getElementById("p30");
+      const seen = [];
+      const h = (e) => seen.push({ action: e.detail.action, value: e.detail.value, locked: e.detail.locked });
+      c.addEventListener("gk:pickeraction", h);
+      const b = document.querySelector('#p30 input[value="img-9.webp"]').closest(".gk-picker-item").querySelector("[data-gk-picker-action]");
+      b.click();
+      document.querySelector('#p30 input[value="img-3.webp"]').closest(".gk-picker-item").querySelector("[data-gk-picker-action]").click();
+      setTimeout(() => { c.removeEventListener("gk:pickeraction", h); resolve(seen); }, 50);
+    }));
+    check("P13 a click on a locked action still fires gk:pickeraction, with detail.locked = the reason; a free one has locked \"\"",
+      zuEv.length === 2 && zuEv[0].value === "img-9.webp" && zuEv[0].locked === 'Locked: still used on the page "Home"' && zuEv[1].value === "img-3.webp" && zuEv[1].locked === "", zuEv);
+    await page.evaluate(() => { window.__taste = []; document.getElementById("p30").addEventListener("gk:pickeraction", (e) => window.__taste.push(e.detail.locked)); });
+    await page.focus('#p30 input[value="img-9.webp"] ~ * [data-gk-picker-action], #p30 .gk-picker-item:has(input[value="img-9.webp"]) [data-gk-picker-action]');
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Space");
+    const taste = await page.evaluate(() => window.__taste.slice());
+    check("P13 Enter and Space on the focused locked button reach the application too", taste.length === 2 && taste.every((x) => x.indexOf("Home") > 0), taste);
+    const gleichZu = await page.evaluate(() => {
+      const norm = (el) => el.outerHTML.replace(/\sid="[^"]*"/g, "").replace(/\sfor="[^"]*"/g, "").replace(/\saria-(labelledby|describedby)="[^"]*"/g, "").replace(/\sdata-gk-[a-z-]*seq="[^"]*"/g, "").replace(/\s(checked|hidden|tabindex)(="[^"]*")?/g, "").replace(/\sstyle=""/g, "").replace(/\s+/g, " ");
+      const php = document.querySelector('#p30 input[value="img-9.webp"]').closest(".gk-picker-item");
+      const c = document.getElementById("p30");
+      const el = GK.picker.add(c, { value: "img-9.webp", title: "Image 9", thumb: php.querySelector("img").getAttribute("src"), full: php.dataset.lightbox, meta: "Own image",
+        actions: [{ name: "remove", label: "Remove", locked: 'Locked: still used on the page "Home"' }] }, {});
+      const b = el.querySelector("[data-gk-picker-action]");
+      const ziel = document.getElementById(b.getAttribute("aria-describedby"));
+      const a = norm(php), z = norm(el);
+      el.remove();
+      let i = 0; while (i < a.length && a[i] === z[i]) i++;
+      return { gleich: a === z, zielInKachel: !!ziel && el.contains(ziel), php: a.slice(Math.max(0, i - 60), i + 80), skript: z.slice(Math.max(0, i - 60), i + 80) };
+    });
+    check("P13 a locked tile the script builds has the markup PHP writes, and its button points at its own reason line", gleichZu.gleich && gleichZu.zielInKachel, gleichZu);
+    const umgestellt = await page.evaluate(() => {
+      const t = document.querySelector('#p30 input[value="img-12.webp"]').closest(".gk-picker-item");
+      const b = t.querySelector("[data-gk-picker-action]");
+      const vorher = t.outerHTML;
+      const r1 = GK.picker.lock(t, "remove", "Chosen right here");
+      const d = document.getElementById(b.getAttribute("aria-describedby") || "-");
+      const an = { r1, aria: b.getAttribute("aria-disabled"), zeile: d ? d.textContent : null, inKachel: !!d && t.contains(d), titel: b.title };
+      GK.picker.lock(t, "remove", "Now somewhere else");
+      const zwei = { zeilen: t.querySelectorAll("[data-gk-picker-lock]").length, text: t.querySelector("[data-gk-picker-lock]").textContent };
+      const r2 = GK.picker.lock(t, "remove", null);
+      const aus = { r2, aria: b.hasAttribute("aria-disabled"), desc: b.hasAttribute("aria-describedby"), zeilen: t.querySelectorAll("[data-gk-picker-lock]").length, titel: b.title, wieVorher: t.outerHTML === vorher };
+      const r3 = GK.picker.lock(t, "nope", "x");
+      return { an, zwei, aus, r3 };
+    });
+    check("P13 GK.picker.lock(tile, name, reason) locks a free action, changes the reason in place, and with null gives back exactly the free tile; an unknown action answers false",
+      umgestellt.an.r1 === true && umgestellt.an.aria === "true" && umgestellt.an.zeile === "Chosen right here" && umgestellt.an.inKachel && umgestellt.an.titel === "Chosen right here" &&
+      umgestellt.zwei.zeilen === 1 && umgestellt.zwei.text === "Now somewhere else" &&
+      umgestellt.aus.r2 === true && !umgestellt.aus.aria && !umgestellt.aus.desc && umgestellt.aus.zeilen === 0 && umgestellt.aus.titel === "Remove" && umgestellt.aus.wieVorher && umgestellt.r3 === false, umgestellt);
+    const info = await page.evaluate(async () => {
+      GK.confirm("This image is still used.", { info: true, title: "Cannot delete", confirmText: "Got it" });
+      await new Promise((r) => setTimeout(r, 100));
+      const o = document.querySelector(".gk-confirm-overlay");
+      const knoepfe = o ? Array.from(o.querySelectorAll("button")).map((b) => b.textContent.trim()) : [];
+      const fokus = document.activeElement ? document.activeElement.textContent.trim() : "";
+      return { knoepfe, fokus, text: o ? o.textContent : "" };
+    });
+    await shot(page, "p13-info");
+    await page.keyboard.press("Enter");
+    const infoZu = await page.evaluate(() => !document.querySelector(".gk-confirm-overlay"));
+    check("P13 GK.confirm(…, {info: true}) is a notice with one button (no cancel), focused, closed by Enter",
+      info.knoepfe.length === 1 && info.knoepfe[0] === "Got it" && info.fokus === "Got it" && info.text.indexOf("still used") >= 0 && infoZu, { info, infoZu });
+
     // ── P12 two pickers on one page stay apart ───────────────────────────
     await page.click("#p3 .gk-picker-item:nth-child(1) .gk-picker-media");
     const zwei = await page.evaluate(() => ({ drei: [...document.querySelectorAll("#p3 .gk-picker-input:checked")].map((r) => r.value), zwoelf: [...document.querySelectorAll("#p12 .gk-picker-input:checked")].map((r) => r.value), dreissig: [...document.querySelectorAll("#p30 .gk-picker-input:checked")].map((r) => r.value) }));

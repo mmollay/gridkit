@@ -1,4 +1,4 @@
-# GridKit 1.132.0 — JavaScript
+# GridKit 1.133.0 — JavaScript
 
 Generated from GRIDKIT_SKILL.md. Rules first: see ../SKILL.md.
 
@@ -43,6 +43,8 @@ GK.table.refreshAll();          // every table on the page
 // or translated, and it blocks the page.
 GK.confirm('Delete this invoice?', { title: 'Delete', confirmText: 'Delete', danger: true })
   .then(function (yes) { if (yes) removeInvoice(); });
+// {info: true} (1.133.0): a notice with one button — an explanation, nothing to decide.
+GK.confirm('This image is still used on "Home".', { info: true, title: 'Cannot remove', confirmText: 'Got it' });
 
 // Side sheet (since 1.91.0) — markup on the page, see "Side sheet".
 // The first argument is an id, "#id" or the element. Returns the sheet or null.

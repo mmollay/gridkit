@@ -9980,6 +9980,31 @@ label.gk-setting-title {
   width: 18px;
   height: 18px;
 }
+/* 1.133.0: an action that is not available right now. It stays clickable (the application explains why),
+   so the look says "not now" without the cursor saying "nothing here"; the reason is the line below. */
+.gk-picker-action[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: help;
+}
+.gk-picker-action[aria-disabled="true"]:hover {
+  opacity: 0.7;
+}
+.gk-picker-lock {
+  display: flex;
+  gap: 4px;
+  align-items: flex-start;
+  margin: 0;
+  font-size: var(--gk-text-caption);
+  line-height: var(--gk-leading-snug);
+  color: var(--gk-on-surface-variant);
+  overflow-wrap: anywhere;
+}
+.gk-picker-lock svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+}
 .gk-picker-note {
   margin: 0;
   font-size: var(--gk-text-caption);
