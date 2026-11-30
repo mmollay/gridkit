@@ -103,6 +103,7 @@ return [
 
     // JavaScript strings (prefixed with js.)
     'js.error_loading'      => 'Fehler beim Laden',
+    'js.page_loading'       => 'Seite wird geladen …',
     'js.error_saving'       => 'Fehler beim Speichern',
     'js.error_upload'       => 'Fehler',
     'js.selected'           => '{n} ausgewählt',

@@ -2620,7 +2620,7 @@
           if (e.ctrlKey || e.metaKey || e.shiftKey) return true;
           e.preventDefault();
           e.stopPropagation();
-          self.load(href, true);
+          self.load(href, true, link);
           return false;
         };
       });
@@ -2636,19 +2636,20 @@
       });
     },
 
-    load: function (url, pushState) {
+    load: function (url, pushState, source) {
       var self = this;
       var content = document.querySelector(this.contentSelector);
       if (!content) { location.href = url; return; }
 
-      this.showProgress();
+      this.showProgress(source);
 
       var xhr = new XMLHttpRequest();
       xhr.open('GET', url, true);
       xhr.setRequestHeader('X-GK-Ajax', '1');
       xhr.onload = function () {
         var res = { ok: xhr.status >= 200 && xhr.status < 400, text: function () { return xhr.responseText; } };
-        if (!res.ok) { self.hideProgress(); location.href = url; return; }
+        // A full load follows: the bar stays until that page is there.
+        if (!res.ok) { location.href = url; return; }
         var html = xhr.responseText;
         // The styles first, the content after: _render stays synchronous on
         // purpose — consumers wrap it to re-initialise their own widgets.
@@ -2657,7 +2658,7 @@
           cleanUp();
         });
       };
-      xhr.onerror = function () { self.hideProgress(); };
+      xhr.onerror = xhr.onabort = function () { self.hideProgress(); };
       xhr.send();
     },
 
@@ -2733,7 +2734,7 @@
         var parser = new DOMParser();
         var doc = parser.parseFromString(html, 'text/html');
         var newContent = doc.querySelector(self.contentSelector);
-        if (!newContent) { self.hideProgress(); location.href = url; return; }
+        if (!newContent) { location.href = url; return; }
         content.innerHTML = newContent.innerHTML;
         content.querySelectorAll('script').forEach(function (oldScript) {
           try {
@@ -2809,10 +2810,171 @@
       if (bestMatch) bestMatch.classList.add('active');
     },
 
+    // The bar is GK.pageProgress (1.135.0); these names stay for code that calls them.
     createProgress: function () {},
-    showProgress: function () {},
-    hideProgress: function () {}
+    showProgress: function (source) { GK.pageProgress.start(source); },
+    hideProgress: function () { GK.pageProgress.done(); }
   };
+
+  /*
+   * Page progress (1.135.0): the answer to a click that leaves the page.
+   *
+   * A link or a submitted form starts a page load, and until the first byte of
+   * the next page arrives the old one stands there unchanged — on a slow answer
+   * nobody can tell whether the click registered, and people click again (SSI
+   * Panel, 2026-11-30). This shows at once a thin bar at the top that grows
+   * slowly until the page is replaced; the clicked link or button is dimmed and
+   * aria-busy, the content region aria-busy, and a polite live region says
+   * "Loading page …". GK.navigate uses the same bar for its swaps.
+   *
+   * It decides AFTER the click is dispatched (a capture listener on window plus
+   * a zero timeout): whatever called preventDefault — GK.navigate, a fetch form,
+   * a chat box — owns that click and gets no bar. No bar either for modified or
+   * middle clicks, a target other than _self, download, another origin, a jump
+   * within the page, javascript:, data-gk-ohne-lade / data-gk-no-progress on the
+   * element or an ancestor, method=dialog, and addresses that serve a file (by
+   * extension, or a last segment such as /pdf or /export).
+   *
+   * The bars removed in 1.5.6 and by the Panel on 2026-07-24 ran forever where a
+   * script took the submit; this one never starts there. It is reset on
+   * pageshow (back/forward cache) and by the next click that starts nothing, or
+   * Escape — a download with an ordinary address or a 204 leaves the page in
+   * place. A page that hangs keeps the bar: no time limit, no dialog.
+   *
+   * GK.pageProgress.start(el) / done() / reset() for code that navigates itself.
+   */
+  GK.pageProgress = {
+    bar: null,
+    live: null,
+    source: null,
+    region: null,
+    active: false,
+    _on: false,
+    _fileExt: /\.(pdf|zip|gz|csv|tsv|xlsx?|docx?|odt|ods|pptx?|xml|json|txt|ics|vcf|png|jpe?g|gif|webp|svg|mp3|mp4|m4a|wav|webm|mov)$/i,
+    _fileSeg: /^(download|export|pdf|csv|zip|xlsx?)$/i,
+
+    init: function () {
+      if (this._on) return;
+      this._on = true;
+      var self = this;
+      window.addEventListener('click', function (e) {
+        var link = self._link(e);
+        if (!link) { if (self.active) self.reset(); return; }
+        setTimeout(function () { if (!e.defaultPrevented) self.start(link); }, 0);
+      }, true);
+      window.addEventListener('submit', function (e) {
+        var form = e.target, by = e.submitter || null;
+        if (!self._form(form, by)) return;
+        setTimeout(function () { if (!e.defaultPrevented) self.start(by || form); }, 0);
+      }, true);
+      window.addEventListener('pageshow', function () { self.reset(); });
+      window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && self.active) self.reset(); });
+      // The live region is in place before anything is said into it.
+      var region = function () { self._liveRegion(); };
+      if (document.body) region(); else document.addEventListener('DOMContentLoaded', region);
+    },
+
+    start: function (source) {
+      var bar = this._bar();
+      this._release();
+      if (source && source.setAttribute) {
+        source.setAttribute('aria-busy', 'true');
+        source.classList.add('gk-page-pending');
+        this.source = source;
+      }
+      var region = document.querySelector('[data-gk-content]') || document.querySelector('main');
+      if (region) {
+        region.setAttribute('aria-busy', 'true');
+        this.region = region;
+      }
+      if (!this.active) {
+        this.active = true;
+        bar.removeAttribute('data-gk-state');
+        void bar.offsetWidth;   // start the growth from the left again
+        bar.setAttribute('data-gk-state', 'running');
+      }
+      this.live.textContent = _tOr('page_loading', 'Loading page …');
+    },
+
+    done: function () {
+      if (!this.active) return;
+      this.active = false;
+      this._release();
+      this.bar.setAttribute('data-gk-state', 'done');   // runs to the right edge and fades
+      this.live.textContent = '';
+    },
+
+    reset: function () {
+      this.active = false;
+      this._release();
+      if (this.bar) this.bar.removeAttribute('data-gk-state');
+      if (this.live) this.live.textContent = '';
+    },
+
+    _release: function () {
+      if (this.source) {
+        this.source.removeAttribute('aria-busy');
+        this.source.classList.remove('gk-page-pending');
+        this.source = null;
+      }
+      if (this.region) {
+        this.region.removeAttribute('aria-busy');
+        this.region = null;
+      }
+    },
+
+    _bar: function () {
+      if (!this.bar || !this.bar.isConnected) {
+        this.bar = document.createElement('div');
+        this.bar.className = 'gk-page-progress';
+        this.bar.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(this.bar);
+      }
+      this._liveRegion();
+      return this.bar;
+    },
+
+    _liveRegion: function () {
+      if (this.live && this.live.isConnected) return;
+      this.live = document.createElement('div');
+      this.live.className = 'gk-sr-only';
+      this.live.setAttribute('role', 'status');
+      this.live.setAttribute('aria-live', 'polite');
+      document.body.appendChild(this.live);
+    },
+
+    /** The link a click follows in this tab, or null. */
+    _link: function (e) {
+      if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return null;
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (!a || !(a instanceof HTMLAnchorElement) || a.hasAttribute('download')) return null;
+      var target = (a.getAttribute('target') || '').toLowerCase();
+      if ((target && target !== '_self') || /^\s*javascript:/i.test(a.getAttribute('href'))) return null;
+      return this._leaves(a.href, a, false) ? a : null;
+    },
+
+    /** Does this submit load a page in this tab? */
+    _form: function (form, by) {
+      if (!form || form.tagName !== 'FORM') return false;
+      var attr = function (own, inherited) { return ((by && by.getAttribute(own)) || form.getAttribute(inherited) || '').toLowerCase(); };
+      var target = attr('formtarget', 'target');
+      if (attr('formmethod', 'method') === 'dialog' || (target && target !== '_self')) return false;
+      if (by && by.closest('[data-gk-ohne-lade], [data-gk-no-progress]')) return false;
+      // getAttribute, not form.action: a field named "action" shadows the property.
+      var action = (by && by.getAttribute('formaction')) || form.getAttribute('action') || location.href;
+      return this._leaves(action, form, true);
+    },
+
+    _leaves: function (href, el, isForm) {
+      if (el.closest('[data-gk-ohne-lade], [data-gk-no-progress]')) return false;
+      var u;
+      try { u = new URL(href, location.href); } catch (err) { return false; }
+      if (u.origin !== location.origin) return false;
+      if (!isForm && u.hash && u.pathname === location.pathname && u.search === location.search) return false;
+      return !this._fileExt.test(u.pathname) && !this._fileSeg.test(u.pathname.split('/').pop());
+    }
+  };
+  GK.pageProgress.init();
 
   /*
    * Confirm dialog (replaces window.confirm)

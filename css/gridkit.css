@@ -8495,6 +8495,51 @@ a.gk-btn[aria-disabled="true"],
   0% { background-position: -45% 0, 0 0; }
   100% { background-position: 145% 0, 0 0; }
 }
+
+/* GK.pageProgress (1.135.0): a click that leaves the page shows this bar at
+   once. It grows fast to about a third, then slowly towards 92 % over 15 s, and
+   only the next page (or GK.navigate's swap: state "done") takes it to the
+   edge. Above the header and dialogs, never in the way of a click. */
+.gk-page-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 100100;
+  background: var(--gk-primary);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+.gk-page-progress[data-gk-state="running"] {
+  opacity: 1;
+  animation: gk-page-progress 15s cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
+}
+.gk-page-progress[data-gk-state="done"] {
+  transform: scaleX(1);
+  transition: transform 0.2s ease-out, opacity 0.3s ease 0.2s;
+}
+@keyframes gk-page-progress {
+  0% { transform: scaleX(0.08); }
+  10% { transform: scaleX(0.35); }
+  100% { transform: scaleX(0.92); }
+}
+/* The link or button that was clicked: pressed, waiting. */
+.gk-page-pending {
+  opacity: 0.6;
+  cursor: progress;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gk-page-progress[data-gk-state="running"] {
+    animation: none;
+    transform: scaleX(1);
+  }
+  .gk-page-progress[data-gk-state="done"] {
+    transition: none;
+  }
+}
 /* The toolbar stays operable — only the content waits. */
 .gk-table-wrap[data-gk-loading] .gk-table,
 .gk-table-wrap[data-gk-loading] .gk-rowpager,

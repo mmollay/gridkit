@@ -8,7 +8,7 @@ description: >-
   GridKit in composer.json.
 ---
 
-# GridKit 1.134.0
+# GridKit 1.135.0
 
 PHP components for admin dashboards. Zero dependencies, no build step,
 PHP 8.2+. A checkout is a working install.
@@ -306,3 +306,40 @@ Pagination::render([..., 'params' => ['year' => $year, 'q' => $q]]);
 `pageSize`, so those two agree by themselves. The other two you tell yourself.
 A page that has exactly one filter needs none of this; a page with two needs all
 of it.
+
+### Page loading bar (`GK.pageProgress`) — since 1.135.0
+
+Switches itself on with gridkit.js; nothing to call. A click on a same-origin link or the submit of a
+form shows a 3px bar at the top at once (`--gk-primary`), marks the clicked element `aria-busy` and
+`.gk-page-pending` (dimmed), the main area (`[data-gk-content]`, else `main`) `aria-busy`, and says
+"Loading page …" in a polite live region (`js.page_loading`). AJAX navigation uses the same bar.
+
+Not started for: modifier keys or a middle click, any `target`/`formtarget` other than `_self`,
+`download`, `#anchor` jumps, `javascript:`, other origins, files by extension (pdf, zip, csv, xlsx, …)
+or a path segment such as `/download` or `/export`, `method="dialog"`, events a page already handled
+(`preventDefault()`), and anything inside `data-gk-ohne-lade` / `data-gk-no-progress`:
+
+```html
+<a href="/export/list" data-gk-ohne-lade>Export</a>   <!-- a download behind a plain URL -->
+```
+
+Reset by `pageshow` (back/forward, bfcache), Escape and the next click that does not navigate. A page
+that hangs leaves the bar near 92 % after 15 s, no dialog. Reduced motion: the bar stands still.
+`GK.pageProgress.start(el)` / `.done()` / `.reset()` exist for code that navigates by itself
+(`location.href = …`), which the bar cannot see.
+
+## Common Pitfalls
+
+1. **Search through HTML** — Never put HTML in `search()` column keys. Use plain-text key + separate display key.
+2. **Missing `Lang::jsConfig()`** — "no_entries" shows as raw key. Must be in `<head>` before `gridkit.js`.
+3. **Wrong button classes** — Use `gk-btn-filled` not `gk-btn--filled` (no double dash).
+4. **Wrong toast API** — Use `GK.toast.success()` not `GK.toast()`.
+5. **Wrong modal API** — two methods, two jobs. `GK.modal.open(title, url, params, size)`
+   builds its own overlay and POSTs to `url` to fill the body; it does NOT take an HTML
+   string, so passing markup makes the browser request it as a path and the modal fills
+   with the server's 404 page. For an overlay whose markup is already on the page, use
+   `GK.modal.show('#id')` / `GK.modal.hide('#id')` — never `open()`.
+6. **Direct project edits** — Always change GridKit at its own source, never inside a consuming project.
+7. **A clickable row made by hand** — `onclick` on a `<tr>`, `role="link"` or a `tabindex` on it: the keyboard
+   cannot reach it or a screen reader loses the row. Use `->rowLink()`, or `tr.gk-row-link` with one
+   `.gk-row-target` in its main cell. And never a select or a switch in every row — that is what the side sheet is for.

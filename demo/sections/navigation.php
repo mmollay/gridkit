@@ -469,5 +469,20 @@ $years->range(2022, 2026)->render();</pre></div>
             echo '</div>';
         });
         ?>
+
+    <h3 class="demo-h3" id="page-progress">Page progress — an answer to every click that leaves the page <?= since('loading') ?></h3>
+    <p class="demo-intro">Nothing to call: with <code>gridkit.js</code> on the page, a click on a link of the same site or a submitted form shows a thin bar at the top at once, dims the clicked element (<code>gk-page-pending</code>, <code>aria-busy</code>) and says “Loading page …” to a screen reader. A click a script takes (<code>preventDefault</code>), a new tab, a download, a jump within the page or <code>data-gk-ohne-lade</code> shows nothing. <code>GK.pageProgress.start(el)</code> and <code>.done()</code> are there for code that navigates itself.</p>
+        <?php
+        showcase(function () {
+            echo '<div class="gk-flex gk-gap-sm">';
+            echo '<a class="gk-btn" href="?progress=1#page-progress">Load this page again</a>';
+            echo '<a class="gk-btn" href="?progress=2#page-progress" data-gk-ohne-lade>Without the bar</a>';
+            echo '<button type="button" class="gk-btn" data-demo-progress="start">Start the bar</button>';
+            echo '</div>';
+        });
+        ?>
+    <script>
+    document.querySelector('[data-demo-progress="start"]').addEventListener('click', function () { GK.pageProgress.start(this); });
+    </script>
 </div>
 

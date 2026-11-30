@@ -7,6 +7,25 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 > left as written. From 1.28.0 onwards the changelog is in English.
 
 ---
+## [1.135.0] - 2026-11-30
+
+A click on a link in the SSI Panel gave no sign at all until the next page arrived — on a slow page (1 s and more on the server) it looked as if nothing had happened, and people clicked again. GridKit had a bar once (removed in 1.5.6, "a bar that never ends") and the panel removed its own copy in July for the same reason: it started on every submit, also on forms a page sends itself. This one starts only where the browser really leaves the page, and it is always reset.
+
+### Added
+- **`GK.pageProgress`** — switches itself on, no call needed. A click on a link to the same origin, or the submit of a form, shows a 3px bar at the top at once (brand colour, `--gk-primary`; dark mode follows). The clicked link or button gets `aria-busy="true"` and `.gk-page-pending` (dimmed, progress cursor); the main area (`[data-gk-content]`, else `main`) gets `aria-busy="true"`; a polite live region says "Loading page …" (`js.page_loading`, en/de).
+- It does **not** start for: Ctrl/Cmd/Shift/Alt or a middle click, `target="_blank"` (or any other target, `formtarget` too), `download`, a jump within the page (`#anchor`, also with the page's own path), `javascript:`, another origin, a file by its extension (pdf, zip, csv, xlsx, docx, images, …) or a path segment like `/download` or `/export`, `method="dialog"`, a click or submit a page has already handled (`defaultPrevented`, checked after every listener has run), and anything inside `[data-gk-ohne-lade]` or `[data-gk-no-progress]`.
+- It is reset by `pageshow` (back and forward, also from the bfcache), by Escape and by the next click that does not navigate. When a page hangs, the bar slows down and stays near 92 % after 15 s — no dialog, nothing that blocks.
+- `GK.navigate` (the sidebar's page change without a reload) uses the same bar: `createProgress()`, `showProgress()` and `hideProgress()` stay as thin wrappers. On an error it now hands over to a full page load without taking the bar down first.
+- CSS: `.gk-page-progress` (`data-gk-state="running"` / `"done"`), `@keyframes gk-page-progress`, `.gk-page-pending`. With `prefers-reduced-motion: reduce` the bar stands still at full width.
+
+### Demo
+- Navigation, "Page loading bar": a link that loads the page, one with `data-gk-ohne-lade`, and a button that shows the bar.
+
+### Tests
+- `tests/page-progress.test.php`: the texts in en/de, the fixed bar that never catches a click, running/done, reduced motion, the self-start, the pageshow reset, the opt-out attribute, `GK.navigate` on the same bar.
+- The behaviour in a browser is held by the consumer: SSI Panel `tests/browser/ladeanzeige.js` (32 cases, among them every "does not start" case above, the back button, dark mode contrast and 390px).
+
+---
 ## [1.134.0] - 2026-11-30
 
 The SSI Panel builds every list as one card — search on the left, filters as selects, the main button on the right of the toolbar — and GridKit had three gaps exactly there: `newButton()` could only open a modal (a "New invoice" that is a page stood in the page header above the card), there was no room on the right for an Import or a bulk send, and the toolbar of a `TableHeader` had no place for a button at all and rounded nothing. Additions only: without the new options every toolbar is byte for byte what it was.

@@ -1,4 +1,4 @@
-# GridKit 1.134.0 — JavaScript
+# GridKit 1.135.0 — JavaScript
 
 Generated from GRIDKIT_SKILL.md. Rules first: see ../SKILL.md.
 
@@ -283,19 +283,3 @@ Features:
   inside `[data-gk-content]`, where it is re-executed on every swap.
 - Falls back to a normal page load on error
 - External links and Ctrl/Cmd-click are left alone
-
-## Common Pitfalls
-
-1. **Search through HTML** — Never put HTML in `search()` column keys. Use plain-text key + separate display key.
-2. **Missing `Lang::jsConfig()`** — "no_entries" shows as raw key. Must be in `<head>` before `gridkit.js`.
-3. **Wrong button classes** — Use `gk-btn-filled` not `gk-btn--filled` (no double dash).
-4. **Wrong toast API** — Use `GK.toast.success()` not `GK.toast()`.
-5. **Wrong modal API** — two methods, two jobs. `GK.modal.open(title, url, params, size)`
-   builds its own overlay and POSTs to `url` to fill the body; it does NOT take an HTML
-   string, so passing markup makes the browser request it as a path and the modal fills
-   with the server's 404 page. For an overlay whose markup is already on the page, use
-   `GK.modal.show('#id')` / `GK.modal.hide('#id')` — never `open()`.
-6. **Direct project edits** — Always change GridKit at its own source, never inside a consuming project.
-7. **A clickable row made by hand** — `onclick` on a `<tr>`, `role="link"` or a `tabindex` on it: the keyboard
-   cannot reach it or a screen reader loses the row. Use `->rowLink()`, or `tr.gk-row-link` with one
-   `.gk-row-target` in its main cell. And never a select or a switch in every row — that is what the side sheet is for.

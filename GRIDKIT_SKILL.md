@@ -1,6 +1,6 @@
 # GridKit – Agent Skill
 
-> **Version:** 1.134.0 | **License:** MIT | **Repository:** https://github.com/mmollay/gridkit
+> **Version:** 1.135.0 | **License:** MIT | **Repository:** https://github.com/mmollay/gridkit
 > **Demo:** https://gridkit.at
 
 ## Purpose
@@ -4841,6 +4841,27 @@ Features:
   inside `[data-gk-content]`, where it is re-executed on every swap.
 - Falls back to a normal page load on error
 - External links and Ctrl/Cmd-click are left alone
+
+### Page loading bar (`GK.pageProgress`) — since 1.135.0
+
+Switches itself on with gridkit.js; nothing to call. A click on a same-origin link or the submit of a
+form shows a 3px bar at the top at once (`--gk-primary`), marks the clicked element `aria-busy` and
+`.gk-page-pending` (dimmed), the main area (`[data-gk-content]`, else `main`) `aria-busy`, and says
+"Loading page …" in a polite live region (`js.page_loading`). AJAX navigation uses the same bar.
+
+Not started for: modifier keys or a middle click, any `target`/`formtarget` other than `_self`,
+`download`, `#anchor` jumps, `javascript:`, other origins, files by extension (pdf, zip, csv, xlsx, …)
+or a path segment such as `/download` or `/export`, `method="dialog"`, events a page already handled
+(`preventDefault()`), and anything inside `data-gk-ohne-lade` / `data-gk-no-progress`:
+
+```html
+<a href="/export/list" data-gk-ohne-lade>Export</a>   <!-- a download behind a plain URL -->
+```
+
+Reset by `pageshow` (back/forward, bfcache), Escape and the next click that does not navigate. A page
+that hangs leaves the bar near 92 % after 15 s, no dialog. Reduced motion: the bar stands still.
+`GK.pageProgress.start(el)` / `.done()` / `.reset()` exist for code that navigates by itself
+(`location.href = …`), which the bar cannot see.
 
 ## CSS Classes Reference
 

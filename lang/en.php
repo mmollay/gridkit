@@ -103,6 +103,7 @@ return [
 
     // JavaScript strings (prefixed with js.)
     'js.error_loading'      => 'Error loading',
+    'js.page_loading'       => 'Loading page …',
     'js.error_saving'       => 'Error saving',
     'js.error_upload'       => 'Error',
     'js.selected'           => '{n} selected',
