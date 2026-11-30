@@ -17,13 +17,14 @@ A click on a link in the SSI Panel gave no sign at all until the next page arriv
 - It is reset by `pageshow` (back and forward, also from the bfcache), by Escape and by the next click that does not navigate. When a page hangs, the bar slows down and stays near 92 % after 15 s — no dialog, nothing that blocks.
 - `GK.navigate` (the sidebar's page change without a reload) uses the same bar: `createProgress()`, `showProgress()` and `hideProgress()` stay as thin wrappers. On an error it now hands over to a full page load without taking the bar down first.
 - CSS: `.gk-page-progress` (`data-gk-state="running"` / `"done"`), `@keyframes gk-page-progress`, `.gk-page-pending`. With `prefers-reduced-motion: reduce` the bar stands still at full width.
+- After review (before release): downloads behind ordinary addresses no longer leave the bar hanging — a last segment `datei` or `file`, and a query `dl=1`, `laden=1`, `herunterladen=1` or `download=1` count as a file. A bare `href="#"` (a pager, a search hit without a target) counts as a jump within the page: `new URL('#').hash` is empty, so the attribute decides. A safety net: after `GK.pageProgress.limit` ms (20 000) without a page change the bar and every `aria-busy` go quietly — a 204, the Stop button, a cancelled "Leave this page?". A form sent without a button (Enter) is only `aria-busy`, not dimmed. The announcement survives a missing catalogue.
 
 ### Demo
 - Navigation, "Page loading bar": a link that loads the page, one with `data-gk-ohne-lade`, and a button that shows the bar.
 
 ### Tests
-- `tests/page-progress.test.php`: the texts in en/de, the fixed bar that never catches a click, running/done, reduced motion, the self-start, the pageshow reset, the opt-out attribute, `GK.navigate` on the same bar.
-- The behaviour in a browser is held by the consumer: SSI Panel `tests/browser/ladeanzeige.js` (32 cases, among them every "does not start" case above, the back button, dark mode contrast and 390px).
+- `tests/page-progress.test.php`: the texts in en/de, the fixed bar that never catches a click, running/done, reduced motion, the self-start, the pageshow reset, the opt-out attribute, `GK.navigate` on the same bar, the file segments and queries, the 20 s net.
+- The behaviour in a browser is held by the consumer: SSI Panel `tests/browser/ladeanzeige.js` (40 cases, also `href="#"`, `?dl=1`, `/datei?herunterladen=1`, `/file`, the time limit and a form without a button; among them every "does not start" case above, the back button, dark mode contrast and 390px).
 
 ---
 ## [1.134.0] - 2026-11-30

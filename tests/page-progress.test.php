@@ -53,4 +53,16 @@ return [
         T::contains($js, '[data-gk-ohne-lade], [data-gk-no-progress]', 'the opt-out attribute, German and English');
         T::contains($js, 'GK.pageProgress.start(source)', 'GK.navigate uses the same bar');
     },
+
+    'downloads behind ordinary addresses, a bare "#", and the 20 s net' => function () {
+        $js = (string) file_get_contents(__DIR__ . '/../js/gridkit.js');
+        T::contains($js, "_fileSeg: /^(download|export|pdf|csv|zip|xlsx?|datei|file)$/i", 'last segments /datei and /file are files');
+        T::contains($js, "_fileQuery: /[?&](dl|laden|herunterladen|download)=1(&|$)/i", '?dl=1 and its siblings are files');
+        T::contains($js, "!this._fileQuery.test(u.search)", 'the query is checked');
+        T::contains($js, "(el.getAttribute('href') || '').indexOf('#') !== -1", 'a bare href="#" is a jump');
+        T::contains($js, 'limit: 20000,', 'the net is 20 s');
+        T::contains($js, "this._timer = setTimeout(function () { self.reset(); }, this.limit);", 'start arms it');
+        T::eq(substr_count($js, 'clearTimeout(this._timer);'), 3, 'start, done and reset disarm it');
+        T::contains($js, "if (source.tagName !== 'FORM') source.classList.add('gk-page-pending');", 'a form is not dimmed');
+    },
 ];

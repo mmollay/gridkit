@@ -315,16 +315,18 @@ form shows a 3px bar at the top at once (`--gk-primary`), marks the clicked elem
 "Loading page …" in a polite live region (`js.page_loading`). AJAX navigation uses the same bar.
 
 Not started for: modifier keys or a middle click, any `target`/`formtarget` other than `_self`,
-`download`, `#anchor` jumps, `javascript:`, other origins, files by extension (pdf, zip, csv, xlsx, …)
-or a path segment such as `/download` or `/export`, `method="dialog"`, events a page already handled
+`download`, `#anchor` jumps (also a bare `href="#"`), `javascript:`, other origins, files by extension
+(pdf, zip, csv, xlsx, …), a last segment such as `/download`, `/export`, `/datei` or `/file`, or a query
+`dl=1` / `download=1` / `herunterladen=1` / `laden=1`, `method="dialog"`, events a page already handled
 (`preventDefault()`), and anything inside `data-gk-ohne-lade` / `data-gk-no-progress`:
 
 ```html
 <a href="/export/list" data-gk-ohne-lade>Export</a>   <!-- a download behind a plain URL -->
 ```
 
-Reset by `pageshow` (back/forward, bfcache), Escape and the next click that does not navigate. A page
-that hangs leaves the bar near 92 % after 15 s, no dialog. Reduced motion: the bar stands still.
+Reset by `pageshow` (back/forward, bfcache), Escape, the next click that does not navigate, and quietly
+after `GK.pageProgress.limit` ms (20 000) without a page change (204, Stop, a download behind an
+ordinary address). No dialog. Reduced motion: the bar stands still.
 `GK.pageProgress.start(el)` / `.done()` / `.reset()` exist for code that navigates by itself
 (`location.href = …`), which the bar cannot see.
 

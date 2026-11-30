@@ -2833,13 +2833,16 @@
    * middle clicks, a target other than _self, download, another origin, a jump
    * within the page, javascript:, data-gk-ohne-lade / data-gk-no-progress on the
    * element or an ancestor, method=dialog, and addresses that serve a file (by
-   * extension, or a last segment such as /pdf or /export).
+   * extension, a last segment such as /pdf, /export, /datei or /file, or a query
+   * such as ?dl=1, ?download=1, ?herunterladen=1). A bare href="#" (a pager, a
+   * search hit without a target) is a jump within the page too.
    *
    * The bars removed in 1.5.6 and by the Panel on 2026-07-24 ran forever where a
    * script took the submit; this one never starts there. It is reset on
-   * pageshow (back/forward cache) and by the next click that starts nothing, or
-   * Escape — a download with an ordinary address or a 204 leaves the page in
-   * place. A page that hangs keeps the bar: no time limit, no dialog.
+   * pageshow (back/forward cache), by the next click that starts nothing, by
+   * Escape, and quietly after `limit` ms (20 s) without a page change — a
+   * download behind an ordinary address, a 204, the Stop button or a cancelled
+   * "Leave this page?" leave the page in place. No dialog, ever.
    *
    * GK.pageProgress.start(el) / done() / reset() for code that navigates itself.
    */
@@ -2851,7 +2854,10 @@
     active: false,
     _on: false,
     _fileExt: /\.(pdf|zip|gz|csv|tsv|xlsx?|docx?|odt|ods|pptx?|xml|json|txt|ics|vcf|png|jpe?g|gif|webp|svg|mp3|mp4|m4a|wav|webm|mov)$/i,
-    _fileSeg: /^(download|export|pdf|csv|zip|xlsx?)$/i,
+    _fileSeg: /^(download|export|pdf|csv|zip|xlsx?|datei|file)$/i,
+    _fileQuery: /[?&](dl|laden|herunterladen|download)=1(&|$)/i,
+    limit: 20000,   // ms without a page change before the bar quietly goes (a test may shorten it)
+    _timer: null,
 
     init: function () {
       if (this._on) return;
@@ -2879,7 +2885,8 @@
       this._release();
       if (source && source.setAttribute) {
         source.setAttribute('aria-busy', 'true');
-        source.classList.add('gk-page-pending');
+        // A whole form dimmed (sent by Enter, no button) reads as disabled: it only gets aria-busy.
+        if (source.tagName !== 'FORM') source.classList.add('gk-page-pending');
         this.source = source;
       }
       var region = document.querySelector('[data-gk-content]') || document.querySelector('main');
@@ -2893,10 +2900,16 @@
         void bar.offsetWidth;   // start the growth from the left again
         bar.setAttribute('data-gk-state', 'running');
       }
-      this.live.textContent = _tOr('page_loading', 'Loading page …');
+      var self = this;
+      clearTimeout(this._timer);
+      this._timer = setTimeout(function () { self.reset(); }, this.limit);
+      var text = 'Loading page …';
+      try { text = _tOr('page_loading', text); } catch (err) { /* no catalogue yet: the English text */ }
+      this.live.textContent = text;
     },
 
     done: function () {
+      clearTimeout(this._timer);
       if (!this.active) return;
       this.active = false;
       this._release();
@@ -2905,6 +2918,7 @@
     },
 
     reset: function () {
+      clearTimeout(this._timer);
       this.active = false;
       this._release();
       if (this.bar) this.bar.removeAttribute('data-gk-state');
@@ -2970,8 +2984,10 @@
       var u;
       try { u = new URL(href, location.href); } catch (err) { return false; }
       if (u.origin !== location.origin) return false;
-      if (!isForm && u.hash && u.pathname === location.pathname && u.search === location.search) return false;
-      return !this._fileExt.test(u.pathname) && !this._fileSeg.test(u.pathname.split('/').pop());
+      // new URL('#').hash is '' — a bare "#" is still a jump, so the attribute decides too.
+      var jump = u.hash || (!isForm && (el.getAttribute('href') || '').indexOf('#') !== -1);
+      if (!isForm && jump && u.pathname === location.pathname && u.search === location.search) return false;
+      return !this._fileExt.test(u.pathname) && !this._fileSeg.test(u.pathname.split('/').pop()) && !this._fileQuery.test(u.search);
     }
   };
   GK.pageProgress.init();
