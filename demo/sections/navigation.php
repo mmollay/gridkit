@@ -392,6 +392,7 @@ $years->range(2022, 2026)->render();</pre></div>
                 echo '<input type="number" class="gk-filter" placeholder="€ to" style="max-width:110px;">';
             }, 'Date & amount range')
             ->reset('?')
+            ->action(Button::render('New invoice', ['href' => '#', 'icon' => 'add']))
             ->render();
         ?>
     </div>
@@ -402,6 +403,7 @@ $years->range(2022, 2026)->render();</pre></div>
     -&gt;filter('&lt;select class="gk-filter"&gt;…&lt;/select&gt;')
     -&gt;advanced(fn() =&gt; renderDateRange())
     -&gt;reset('/faktura/expenses')
+    -&gt;action(Button::render('New expense', ['href' =&gt; '/faktura/expenses/new', 'icon' =&gt; 'add']))  // 1.134.0
     -&gt;render();</pre></div>
     </div>
 

@@ -1,4 +1,4 @@
-# GridKit 1.133.0 — components
+# GridKit 1.134.0 — components
 
 Generated from GRIDKIT_SKILL.md. Rules first: see ../SKILL.md.
 
@@ -166,6 +166,37 @@ GridKit opens it itself — `GK.modal.open(title, url, params, size)` with the r
 `data-gk-params` as the params — so no JavaScript of yours is involved.
 `->newButton('New product', ['modal' => 'edit_form'])` opens the same modal for a
 new record. Wiring `onclick` to `GK.modal.open` by hand is the fallback, not the API.
+
+**The right of the toolbar (since 1.134.0):** the toolbar reads, left to right, *search,
+`toolbarHtml()`, filters, column menu, CSV, density control — one spacer — side buttons,
+main button*. A list of the SSI Panel is one card with the main button here, not in the page header.
+
+- `->newButton($label, $opts)` is the main button (filled, primary, pill). Options: `icon` (default
+  `add`); `modal` (opens that modal); `href` (the button is a real link, an `<a>`: a middle click
+  and "open in new tab" work. The target passes the check of a row button's link — `javascript:`,
+  `data:` and `//host` are refused with a warning and the button stays without a target); `id` and
+  `data` (`['topic' => 'x']` becomes `data-topic="x"`) for a page that handles the click itself
+  with a listener of its own — no `onclick` is offered. An `id` that is not a plain name and a
+  `data` name that is not lowercase letters, digits and `-` are left out with a warning.
+  `modal` beats `href`; both together is a warning. With none of these the markup is the one
+  of 1.133.0.
+- `->toolbarButton($label, $opts)` — as often as you like: a side button, behind the spacer and
+  before the main button, in the order of the calls. Always an outlined, neutral pill — no colour,
+  variant or class can be set. Options: `icon`, `href`, `id`, `data`, `modal`, `title` (the same
+  rules). With side buttons and no main button the spacer is still written once. The CSV, column
+  and density buttons stay where they were, in front of the spacer.
+
+```php
+$rows     = [['number' => 'R-1001', 'customer' => 'Acme', 'status' => 'paid']];
+$statuses = ['draft' => 'Draft', 'paid' => 'Paid'];
+(new Table('invoices'))->setData($rows)
+    ->search(['number', 'customer'])
+    ->filter('status', 'select', ['options' => $statuses, 'placeholder' => 'Status'])
+    ->column('number', 'No.')->column('customer', 'Customer')
+    ->toolbarButton('Import', ['icon' => 'upload', 'href' => '/invoices/import'])
+    ->newButton('New invoice', ['href' => '/invoices/new'])        // a link, not a modal
+    ->render();
+```
 
 ```php
 ->modal('edit_form', 'Edit customer', 'forms/edit.php', ['size' => 'medium'])
@@ -1236,8 +1267,26 @@ API:
   empty `$summary` takes the translated default ("Advanced filters" /
   "Erweiterte Filter"). Pass one only to override it.
 - `reset(string $baseUrl, string $label = '')` — an empty label uses the translation
+- `action(string $html)` (since 1.134.0): as often as you like — the HTML stands on the **right** of
+  the toolbar, behind the spacer and the reset button, in the order of the calls (the spacer is
+  written once). Hand in `Button::render('New invoice', ['href' => '/invoices/new', 'icon' => 'add'])`,
+  which escapes its label; the HTML is written as it is, like `filter()`. Buttons in this toolbar are
+  pills, as in a `Table` toolbar, so a list on a `TableHeader` and a list on a `Table` look alike.
+  On a phone (≤ 768 px) the actions begin a row of their own and a filled button runs across it.
+  Without a call the markup is unchanged; with one the toolbar also carries
+  `gk-tableheader-has-actions`.
 
-CSS classes (all auto-applied): `gk-tableheader`, `gk-tableheader-status`, `gk-tableheader-toolbar`, `gk-tableheader-advanced`, `gk-tableheader-spacer`.
+```php
+TableHeader::make('inv')
+    ->search('q', $q, 'Customer, number…', ['live' => 'inv-live'])
+    ->filter('<select class="gk-filter" name="status" aria-label="Status">…</select>')
+    ->reset('/invoices')
+    ->action(Button::render('Import', ['icon' => 'upload', 'variant' => 'outlined', 'color' => 'neutral']))
+    ->action(Button::render('New invoice', ['href' => '/invoices/new', 'icon' => 'add']))
+    ->render();
+```
+
+CSS classes (all auto-applied): `gk-tableheader`, `gk-tableheader-status`, `gk-tableheader-toolbar`, `gk-tableheader-advanced`, `gk-tableheader-spacer`, `gk-tableheader-has-actions` (only with `action()`).
 
 **Do NOT** build your own filter row with raw `gk-toolbar` / `gk-toolbar-stacked` if `TableHeader` fits — every table page must use this for visual consistency.
 

@@ -7,6 +7,28 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 > left as written. From 1.28.0 onwards the changelog is in English.
 
 ---
+## [1.134.0] - 2026-11-30
+
+The SSI Panel builds every list as one card — search on the left, filters as selects, the main button on the right of the toolbar — and GridKit had three gaps exactly there: `newButton()` could only open a modal (a "New invoice" that is a page stood in the page header above the card), there was no room on the right for an Import or a bulk send, and the toolbar of a `TableHeader` had no place for a button at all and rounded nothing. Additions only: without the new options every toolbar is byte for byte what it was.
+
+### Added
+- **`newButton()` as a link** (`Table`): `'href' => '/path'` makes the main button a real link (`<a>`; middle click works). The target goes through the same check as the buttons of a row (`safeTarget()`): `javascript:`, `data:` and `//host` are refused with a warning and the button stays without a target. `'id'` and `'data' => ['name' => 'value']` are for a page that handles the click itself (no `onclick`); a name that cannot be written safely is left out with a warning. `'modal'` still wins over `'href'`; both together is a warning.
+- **`Table::toolbarButton($label, $opts)`**: as often as you like — a side button on the right, behind the spacer and before the main button, in the order of the calls. Always an outlined, neutral pill (no colour, no class). Options `icon`, `href`, `id`, `data`, `modal`, `title`. With side buttons and no main button the spacer is still written once. The CSV, column and density buttons stay in front of the spacer.
+- **`TableHeader::action($html)`**: as often as you like — HTML on the right of the toolbar, behind the spacer and the reset button (the spacer is written once). A toolbar with actions also carries `gk-tableheader-has-actions`.
+- CSS: the filled, outlined and tonal buttons of `.gk-tableheader-toolbar` are pills, as in `.gk-toolbar`. The buttons behind the spacer (`.gk-toolbar > .gk-toolbar-spacer ~ .gk-btn`, and the same in a header toolbar) are at least `--gk-target-min` tall where a finger taps (`pointer: coarse`, or up to 600px) — this also lifts the existing main button of a `Table` from 38 to 44px there. On a phone (≤ 768px) the actions of a header begin a row of their own and a filled one runs across it. The padding of `.gk-tableheader-toolbar` stays (10px 12px; a `.gk-toolbar` has 16px): matching it would move every header toolbar by 12px in height.
+
+### Demo
+- Table, "Complete table with all features": `toolbarButton('Import')` beside the "New Article" button, which is a link (`'href'`). TableHeader: an `action()`.
+
+### Docs
+- `GRIDKIT_SKILL.md` (`newButton` options, `toolbarButton`, `TableHeader::action`), `skill/` (generated).
+
+### Tests
+- `tests/table-toolbar-buttons.test.php`: the link, the refused targets, `id`/`data` and hostile names, modal before href, the fixed look of a side button, the order, one spacer, everything escaped, no toolbar no buttons, the pills in the header stylesheet.
+- `tests/tableheader-action.test.php`: action on the right, with and without `reset()`, one spacer, the order, the old markup byte for byte, the phone rules.
+- `ci/browser-werkzeugzeile.js` (+ fixture): at 1440, 1280 and 390px, light and dark — the toolbar of the demo table is one row, the main button at the right edge with the side button left of it, header and table toolbars alike; at 390px nothing scrolls sideways, the main button has the full width, the buttons are 44px tall.
+
+---
 ## [1.133.0] - 2026-11-22
 
 An image picker's action that cannot be done right now said nothing: the SSI Panel's customer pressed the bin on an image that is still used on another page, and the answer appeared somewhere below the gallery — "the delete does not work". Now the tile says why before anyone tries, and a try gets an answer.

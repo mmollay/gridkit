@@ -9,7 +9,7 @@ namespace GridKit;
  *
  * Structure (always in this order):
  *   1. Status row  (e.g. FilterChips "All / Open / Paid", full width)
- *   2. Toolbar     (search + filter dropdowns inline, optional reset button)
+ *   2. Toolbar     (search + filter dropdowns inline, optional reset button, actions on the right)
  *   3. Advanced    (collapsible <details>, e.g. date/amount filters)
  *
  * Every section is optional. Content is handed in as closures — the
@@ -26,6 +26,7 @@ namespace GridKit;
  *         echo '<input type="date" class="gk-filter" value="'.$date_to.'">';
  *     })
  *     ->reset('/expenses')
+ *     ->action(Button::render('New expense', ['href' => '/expenses/new', 'icon' => 'add', 'shape' => 'pill']))
  *     ->render();
  */
 class TableHeader
@@ -48,6 +49,9 @@ class TableHeader
 
     private ?string $resetUrl = null;
     private string $resetLabel = '';
+
+    /** @var list<string> HTML on the right of the toolbar, behind the spacer and the reset */
+    private array $actions = [];
 
     public function __construct(string $id)
     {
@@ -117,6 +121,18 @@ class TableHeader
         return $this;
     }
 
+    /**
+     * A button (or any HTML) on the right of the toolbar, behind the spacer and the reset button
+     * (1.134.0). As often as you like, in the order of the calls. The HTML is written as it is,
+     * like filter(): build the button with Button::render(), which escapes its label.
+     * With the main button here, a list looks like one built on Table::newButton().
+     */
+    public function action(string $html): self
+    {
+        $this->actions[] = $html;
+        return $this;
+    }
+
     public function render(): void
     {
         $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
@@ -131,9 +147,9 @@ class TableHeader
         }
 
         // 2. Toolbar (search + filters)
-        $hasToolbar = $this->search !== null || !empty($this->filters) || $this->resetUrl !== null;
+        $hasToolbar = $this->search !== null || !empty($this->filters) || $this->resetUrl !== null || $this->actions;
         if ($hasToolbar) {
-            echo '<div class="gk-tableheader-toolbar">';
+            echo '<div class="gk-tableheader-toolbar' . ($this->actions ? ' gk-tableheader-has-actions' : '') . '">';
 
             if ($this->search !== null) {
                 $s = $this->search;
@@ -161,14 +177,15 @@ class TableHeader
                 }
             }
 
-            // Spacer + Reset
+            // Spacer (once) + Reset + the actions
+            if ($this->resetUrl !== null || $this->actions) echo '<div class="gk-tableheader-spacer"></div>';
             if ($this->resetUrl !== null) {
-                echo '<div class="gk-tableheader-spacer"></div>';
                 $resetText = $this->resetLabel !== '' ? $this->resetLabel : Lang::t('tableheader.reset');
                 echo '<a href="' . $e($this->resetUrl) . '" class="gk-btn gk-btn-outlined gk-btn-sm gk-tableheader-reset" title="' . $e($resetText) . '">';
                 echo '<span class="material-icons" aria-hidden="true">filter_alt_off</span>' . $e($resetText);
                 echo '</a>';
             }
+            foreach ($this->actions as $html) echo $html;
 
             echo '</div>';
         }

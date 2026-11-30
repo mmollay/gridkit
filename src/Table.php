@@ -26,6 +26,8 @@ class Table
     private string $toolbarHtml = '';
     private ?string $newBtnLabel = null;
     private array $newBtnOpts = [];
+    /** @var list<array{label:string,opts:array}> side buttons right of the spacer (toolbarButton) */
+    private array $toolbarButtons = [];
     private int $perPage = 0;
     private int $currentPage = 1;
     private int $totalRows = 0;
@@ -217,6 +219,19 @@ class Table
     {
         $this->newBtnLabel = $label;
         $this->newBtnOpts = $opts;
+        return $this;
+    }
+
+    /**
+     * A side button on the right of the toolbar (1.134.0): behind the spacer and before the main
+     * button of newButton(), in the order of the calls. Always an outlined, neutral pill, as tall
+     * as the main button beside it — the look of the CSV button; the caller chooses what it
+     * does, not how it looks.
+     * Options: icon, href, id, data, modal, title (see newButton() for href, id, data, modal).
+     */
+    public function toolbarButton(string $label, array $opts = []): static
+    {
+        $this->toolbarButtons[] = ['label' => $label, 'opts' => $opts];
         return $this;
     }
 
@@ -1273,7 +1288,8 @@ class Table
 
     /**
      * The toolbar, left to right: the search, the caller's own HTML, the filters, the column menu,
-     * the CSV button, the density control, and the new button at the far end.
+     * the CSV button, the density control, then — behind one spacer — the side buttons of
+     * toolbarButton() and the new button at the far end.
      */
     private function renderToolbar(?array $columnMenu, \Closure $e): void
     {
@@ -1284,6 +1300,8 @@ class Table
         if ($columnMenu !== null) echo $this->renderColumnToggle($columnMenu, $e);
         if ($this->csvFile !== null) $this->renderCsvButton();
         if ($this->densityToggle) echo $this->renderDensityToggle($e);
+        if ($this->newBtnLabel || $this->toolbarButtons) echo '<div class="gk-toolbar-spacer"></div>';
+        foreach ($this->toolbarButtons as $b) $this->renderToolbarButton($b['label'], $b['opts']);
         if ($this->newBtnLabel) $this->renderNewButton();
         echo '</div>';
     }
@@ -1337,18 +1355,80 @@ class Table
         ]);
     }
 
-    /** The button of newButton(), pushed to the end of the toolbar; with 'modal' it opens that modal. */
+    /** The button of newButton(), at the end of the toolbar; with 'modal' it opens that modal, with 'href' it is a link. */
     private function renderNewButton(): void
     {
-        echo '<div class="gk-toolbar-spacer"></div>';
-        $modal = $this->newBtnOpts['modal'] ?? '';
         echo Button::render($this->newBtnLabel, [
             'variant' => 'filled',
             'color' => 'primary',
             'icon' => $this->newBtnOpts['icon'] ?? 'add',
             'shape' => 'pill',
-            'data' => $modal ? ['gk-modal' => $modal] : [],
+            ...self::buttonTarget('newButton()', $this->newBtnOpts),
         ]);
+    }
+
+    /** One toolbarButton(): outlined, neutral, a pill — whatever else the caller put in $opts. */
+    private function renderToolbarButton(string $label, array $opts): void
+    {
+        echo Button::render($label, [
+            'variant' => 'outlined',
+            'color' => 'neutral',
+            'shape' => 'pill',
+            'icon' => is_string($opts['icon'] ?? null) ? $opts['icon'] : '',
+            'title' => is_string($opts['title'] ?? null) ? $opts['title'] : '',
+            ...self::buttonTarget('toolbarButton()', $opts),
+        ]);
+    }
+
+    /**
+     * What newButton() and toolbarButton() share: where the button leads and how a page finds it.
+     * 'modal' opens a modal registered with modal() and beats 'href'; 'href' makes the button a
+     * link, held against safeTarget() like every other link GridKit writes; 'id' and 'data' are
+     * for a page that handles the click itself — no onclick is offered. A name the markup cannot
+     * carry safely is left out with a warning, never written.
+     *
+     * @return array{data:array<string,string>, href?:string, id?:string}
+     */
+    private static function buttonTarget(string $who, array $opts): array
+    {
+        $warn = static fn (string $why) => trigger_error("GridKit: $who $why", E_USER_WARNING);
+        $out = ['data' => []];
+
+        $modal = $opts['modal'] ?? '';
+        $href = $opts['href'] ?? '';
+        if ($href === false) $href = '';
+        if ($modal) {
+            $out['data']['gk-modal'] = $modal;
+            if ($href !== '') $warn("has 'modal' and 'href' — the modal opens, 'href' was left out.");
+        } elseif ($href !== '') {
+            $safe = is_string($href) ? self::safeTarget($href) : null;
+            if ($safe === null) {
+                $warn("has an 'href' GridKit will not link to (" . (is_string($href) ? var_export($href, true) : get_debug_type($href)) . ") — the button has no target.");
+            } else {
+                $out['href'] = $safe;
+            }
+        }
+
+        $id = $opts['id'] ?? '';
+        if ($id === false) $id = '';
+        if ($id !== '') {
+            if (is_string($id) && preg_match('/^[A-Za-z][A-Za-z0-9_:.-]*$/', $id) === 1) {
+                $out['id'] = $id;
+            } else {
+                $warn("has an 'id' that is not a plain name (letters, digits, - _ : .) — it was left out.");
+            }
+        }
+
+        foreach ((array) ($opts['data'] ?? []) as $name => $value) {
+            // The name becomes part of an attribute name: "x onfocus=…" would be a second attribute.
+            if (!is_string($name) || preg_match('/^[a-z][a-z0-9-]*$/', $name) !== 1 || !is_scalar($value)) {
+                $warn("has a 'data' entry " . var_export($name, true) . " that cannot be written (lowercase letters, digits and - for the name; a plain value) — it was left out.");
+            } elseif (!isset($out['data'][$name])) {
+                $out['data'][$name] = (string) $value;
+            }
+        }
+
+        return $out;
     }
 
     /**

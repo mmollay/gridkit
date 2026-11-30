@@ -488,10 +488,15 @@ a:hover {
 .gk-toolbar-row-filters > .gk-select-search {
   flex: 0 0 auto;
 }
-/* Toolbar buttons are always pills — consistent with the search bar */
+/* Toolbar buttons are always pills — consistent with the search bar. The toolbar of a
+   TableHeader since 1.134.0: its action() buttons are the main button of a list, and a list
+   built on a TableHeader has to look like one built on a Table. */
 .gk-toolbar .gk-btn-filled,
 .gk-toolbar .gk-btn-outlined,
-.gk-toolbar .gk-btn-tonal {
+.gk-toolbar .gk-btn-tonal,
+.gk-tableheader-toolbar .gk-btn-filled,
+.gk-tableheader-toolbar .gk-btn-outlined,
+.gk-tableheader-toolbar .gk-btn-tonal {
   border-radius: 9999px;
 }
 .gk-toolbar .gk-search {
@@ -8260,6 +8265,30 @@ a.gk-stat-card:hover {
 @media (pointer: coarse), (max-width: 600px) {
   .gk-btn.gk-tableheader-reset {
     min-height: var(--gk-target-min);
+  }
+}
+
+/* ── The buttons on the right of a toolbar (1.134.0) ────────────────────
+   Everything behind the spacer: the side buttons and the main button of a Table
+   (toolbarButton(), newButton()), the actions of a TableHeader (action()). A finger's
+   size where a finger taps — like the reset above. On a phone (the Table toolbar is a
+   column from 768px down, and already gives every button the full width) the actions of
+   a TableHeader begin a row of their own and the main button runs across it. Both
+   header rules need the marker class of a toolbar that has actions: a header without
+   any looks as it did. */
+@media (pointer: coarse), (max-width: 600px) {
+  .gk-toolbar > .gk-toolbar-spacer ~ .gk-btn,
+  .gk-tableheader-toolbar > .gk-tableheader-spacer ~ .gk-btn {
+    min-height: var(--gk-target-min);
+  }
+}
+@media (max-width: 768px) {
+  .gk-tableheader-has-actions .gk-tableheader-spacer {
+    flex-basis: 100%;
+    height: 0;
+  }
+  .gk-tableheader-has-actions > .gk-btn-filled {
+    flex: 1 1 100%;
   }
 }
 
