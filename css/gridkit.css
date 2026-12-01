@@ -902,6 +902,12 @@ a:hover {
 .gk-table th.gk-nowrap {
   white-space: nowrap;
 }
+/* A right-aligned cell holds a figure: "15,6 %", "1.234 €", "3 Tage". It never
+   breaks between the number and its unit — a figure on two lines reads as two
+   values (SSI Panel video list, format html, 01.12.2026). The header may wrap. */
+.gk-table td.gk-text-right {
+  white-space: nowrap;
+}
 .gk-table.gk-table-nowrap td {
   white-space: nowrap;
 }

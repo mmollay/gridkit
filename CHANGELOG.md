@@ -7,6 +7,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 > left as written. From 1.28.0 onwards the changelog is in English.
 
 ---
+## [1.135.1] - 2026-12-01
+
+In the SSI Panel video list the like rate stood as "15,6" on one line and "%" on the next. The column is right-aligned but renders HTML, and only `number` and `currency` columns got `gk-nowrap` from their format — every other right-aligned cell wrapped wherever the column ran out of room.
+
+### Fixed
+- **Table:** a right-aligned cell (`align => 'right'`, class `gk-text-right`) never wraps. A right-aligned cell holds a figure — a number with its unit, an amount, a duration — and a figure on two lines reads as two values. The header still wraps, and the second line (`sub`) keeps its own rules. Test: `render/a header stands where its column stands`.
+
 ## [1.135.0] - 2026-11-30
 
 A click on a link in the SSI Panel gave no sign at all until the next page arrived — on a slow page (1 s and more on the server) it looked as if nothing had happened, and people clicked again. GridKit had a bar once (removed in 1.5.6, "a bar that never ends") and the panel removed its own copy in July for the same reason: it started on every submit, also on forms a page sends itself. This one starts only where the browser really leaves the page, and it is always reset.

@@ -229,6 +229,10 @@ return [
     // the th does not move its label.
     T::ok((bool) preg_match('/th\.gk-td-num \.gk-sort-btn[^{]*\{[^}]*justify-content:\s*flex-end/s', $css),
         'a sortable numeric header keeps its label on the left');
+    // A right-aligned cell holds a figure; "15,6 %" broke after the number in
+    // the SSI Panel video list (format html, so no gk-nowrap from the format).
+    T::ok((bool) preg_match('/\.gk-table td\.gk-text-right\s*\{[^}]*white-space:\s*nowrap/s', $css),
+        'a right-aligned cell breaks between a number and its unit');
 
     // The browser rebuilds the head on the first sort — same classes or it drifts.
     $js = (string) file_get_contents(__DIR__ . '/../js/gridkit.js');
