@@ -12,7 +12,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 In the SSI Panel video list the like rate stood as "15,6" on one line and "%" on the next. The column is right-aligned but renders HTML, and only `number` and `currency` columns got `gk-nowrap` from their format — every other right-aligned cell wrapped wherever the column ran out of room.
 
 ### Fixed
-- **Table:** a right-aligned cell (`align => 'right'`, class `gk-text-right`) never wraps. A right-aligned cell holds a figure — a number with its unit, an amount, a duration — and a figure on two lines reads as two values. The header still wraps, and the second line (`sub`) keeps its own rules. Test: `render/a header stands where its column stands`.
+- **Table:** a right-aligned column (`align => 'right'`) gives its cells `gk-nowrap`, in `Table::renderCell` and in the browser's rebuild alike — a right-aligned cell holds a figure (a number with its unit, an amount, a duration), and a figure on two lines reads as two values. `'nowrap' => false` lets such a column wrap. The header still wraps. Deliberately not a CSS rule on `td.gk-text-right`: hand-written tables in the SSI Panel use that class for running text (an invoice footer, a monitoring table) and would have run off the side at 390 px (review). Test: `render/a right-aligned cell keeps a figure with its unit`; the recorded `table/column-options` markup gains the class on its right-aligned column.
 
 ## [1.135.0] - 2026-11-30
 

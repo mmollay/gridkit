@@ -229,14 +229,32 @@ return [
     // the th does not move its label.
     T::ok((bool) preg_match('/th\.gk-td-num \.gk-sort-btn[^{]*\{[^}]*justify-content:\s*flex-end/s', $css),
         'a sortable numeric header keeps its label on the left');
-    // A right-aligned cell holds a figure; "15,6 %" broke after the number in
-    // the SSI Panel video list (format html, so no gk-nowrap from the format).
-    T::ok((bool) preg_match('/\.gk-table td\.gk-text-right\s*\{[^}]*white-space:\s*nowrap/s', $css),
-        'a right-aligned cell breaks between a number and its unit');
 
     // The browser rebuilds the head on the first sort — same classes or it drifts.
     $js = (string) file_get_contents(__DIR__ . '/../js/gridkit.js');
     T::contains($js, 'thAlignClass(col)', 'the client-side rebuild does not align its headers');
+},
+
+'a right-aligned cell keeps a figure with its unit' => function (): void {
+    // "15,6 %" stood on two lines in the SSI Panel video list: the column renders
+    // HTML and is right-aligned, and only number and currency columns got
+    // gk-nowrap. The class goes on the cells the Table writes — not a CSS rule on
+    // td.gk-text-right, which hand-written tables also use for running text.
+    Lang::set('en');
+    $html = T::capture(fn() => (new Table('t'))
+        ->setData([['id' => 1, 'rate' => '15,6 %', 'free' => 'a long line', 'text' => 'plain']])
+        ->column('rate', 'Rate', ['format' => 'html', 'align' => 'right'])
+        ->column('free', 'Free', ['align' => 'right', 'nowrap' => false])
+        ->column('text', 'Text')
+        ->render());
+    $td = static function (string $inhalt) use ($html): string {
+        return preg_match('/<td\b([^>]*)>' . preg_quote($inhalt, '/') . '/', $html, $m) ? $m[1] : 'MISSING';
+    };
+    T::contains($td('15,6 %'), 'gk-nowrap', 'a right-aligned cell breaks between a number and its unit');
+    T::notContains($td('a long line'), 'gk-nowrap', 'nowrap => false does not let a right-aligned cell wrap');
+    T::notContains($td('plain'), 'gk-nowrap', 'a plain cell does not wrap');
+    $js = (string) file_get_contents(__DIR__ . '/../js/gridkit.js');
+    T::contains($js, 'col.align === "right" && col.nowrap !== false', 'the client-side rebuild lets a right-aligned cell wrap');
 },
 
 'a column can link its value and carry a second line' => function (): void {
