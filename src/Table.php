@@ -1741,7 +1741,10 @@ class Table
         if (isset($col['minWidth'])) $tdStyles[] = 'min-width:' . $e($col['minWidth']);
         if (isset($col['maxWidth'])) $tdStyles[] = 'max-width:' . $e($col['maxWidth']);
         $isNum = ($col['format'] ?? '') === 'currency' || ($col['format'] ?? '') === 'number';
-        if (!empty($col['nowrap']) || $isNum) $tdCls[] = 'gk-nowrap';
+        // A right-aligned cell holds a figure ("15,6 %", "3 Tage") and keeps it on one line,
+        // unless the column says 'nowrap' => false (since 1.135.1).
+        $rechtsZiffer = ($col['align'] ?? null) === 'right' && ($col['nowrap'] ?? true) !== false;
+        if (!empty($col['nowrap']) || $isNum || $rechtsZiffer) $tdCls[] = 'gk-nowrap';
         if ($isNum) $tdCls[] = 'gk-td-num';
         if (!empty($col['hideOnMobile'])) $tdCls[] = 'gk-hide-mobile';
         if (isset($col['priority'])) $tdCls[] = 'gk-col-p' . $col['priority'];

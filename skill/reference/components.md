@@ -1,4 +1,4 @@
-# GridKit 1.135.0 — components
+# GridKit 1.135.1 — components
 
 Generated from GRIDKIT_SKILL.md. Rules first: see ../SKILL.md.
 
@@ -257,8 +257,8 @@ was left — not every row under a search box the browser refilled. Give a RowPa
 |---|---|
 | `sortable` | the header becomes a sort button (`aria-sort`) |
 | `width`, `minWidth`, `maxWidth` | CSS lengths on header and cells (`'120px'`, `'20%'`); `width` also takes `'auto'` |
-| `nowrap` | the cell never wraps |
-| `align` | `'left'`, `'center'` or `'right'`; `number` and `currency` columns are right-aligned without it |
+| `nowrap` | the cell never wraps. A right-aligned column does this by itself since 1.135.1 (a figure stays with its unit); `'nowrap' => false` lets it wrap |
+| `align` | `'left'`, `'center'` or `'right'`; `number` and `currency` columns are right-aligned without it. |
 | `muted` | quieter text colour for secondary columns (numbers, identifiers) |
 | `hideOnMobile` | header and cells are gone at 768px and below |
 | `priority` | `2` to `5`, how early the column gives way in a `size('list')` table (see below) |

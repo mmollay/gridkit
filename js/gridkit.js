@@ -1767,7 +1767,8 @@
               if (col.width && col.width !== "auto") tdStyles.push("width:" + e(col.width));
               if (col.minWidth) tdStyles.push("min-width:" + e(col.minWidth));
               if (col.maxWidth) tdStyles.push("max-width:" + e(col.maxWidth));
-              if (col.nowrap || isNum) tdCls.push("gk-nowrap");
+              // A right-aligned cell keeps its figure on one line unless nowrap is false (1.135.1).
+              if (col.nowrap || isNum || (col.align === "right" && col.nowrap !== false)) tdCls.push("gk-nowrap");
               const align = tdStyles.length ? ' style="' + tdStyles.join(";") + '"' : "";
               // Same order as Table::render writes them — a byte-for-byte
               // comparison of the two renderers is only possible if they agree.
